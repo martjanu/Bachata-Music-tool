@@ -1,64 +1,8 @@
-# ── Python / uv (server/) ─────────────────────────────
-server/.venv/
-.venv/
-__pycache__/
-*.py[cod]
-*.egg-info/
-build/
-dist/
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.coverage
-htmlcov/
-# keep server/uv.lock committed
-
-# ── Node / Vite (web/) ────────────────────────────────
 node_modules/
 web/dist/
-web/.vite/
-*.tsbuildinfo
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-# keep web/package-lock.json committed
-
-# ── Jupyter ───────────────────────────────────────────
+server/.venv/
+__pycache__/
+.pytest_cache/
 .ipynb_checkpoints/
 notebooks/out/
-
-# ── Audio, stems and model files (never commit) ──────
-*.wav
-*.flac
-*.mp3
-*.m4a
-*.ogg
-*.opus
-*.webm
-*.pt
-*.pth
-*.ckpt
-*.onnx
-*.th
-# local library / separator scratch if pointed inside the repo
-BachataLibrary/
-.separator-work/
-
-# ── Env and secrets ───────────────────────────────────
-.env
-.env.*
-!.env.example
-
-# ── Editors and OS ────────────────────────────────────
-.vscode/
-!.vscode/extensions.json
-.idea/
-*.swp
-*~
-.DS_Store
-Thumbs.db
-
-# ── Misc ──────────────────────────────────────────────
 *.tmp
-*.log
