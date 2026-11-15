@@ -10,7 +10,7 @@ Everything runs locally. A FastAPI backend does the heavy processing on your NVI
 - [`uv`](https://docs.astral.sh/uv/) (it installs Python 3.12 for you)
 - Node.js and npm
 - `ffmpeg` on your `PATH`
-- A desktop browser. A 4-minute song takes about 500 MB of memory while it plays, because every stem is decoded into memory.
+- A desktop browser. A 4-minute song takes about 380 MB of memory while it plays, because every stem is decoded into memory.
 
 ## Setup
 

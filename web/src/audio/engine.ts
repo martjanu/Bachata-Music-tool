@@ -3,8 +3,8 @@ import SignalsmithStretch, { type StretchNode } from 'signalsmith-stretch'
 /**
  * Plays all stems of a track in lockstep with tempo change at constant pitch.
  *
- * Every stem goes into ONE Signalsmith Stretch node as a 2-channel pair
- * (stem i → channels 2i, 2i+1), so one schedule() call moves every stem:
+ * Every stem goes into ONE Signalsmith Stretch node, as a 2-channel pair or,
+ * for a mono lane, a single channel, so one schedule() call moves every stem:
  * they cannot drift. Its output is split back per stem, through a gain
  * (mute/solo/volume), and summed.
  *
@@ -34,10 +34,12 @@ export class PracticeEngine {
   }
 
   static async load(
-    stems: { lane: string; url: string }[],
+    stems: { lane: string; url: string; mono?: boolean }[],
     onProgress?: (done: number, total: number) => void,
   ): Promise<PracticeEngine> {
-    const ctx = new AudioContext({ latencyHint: 'interactive' })
+    // Stems are decoded at the context's rate. The sources are 44.1 kHz, so the
+    // usual 48 kHz default would only cost memory.
+    const ctx = new AudioContext({ latencyHint: 'interactive', sampleRate: STEM_SAMPLE_RATE })
     let done = 0
     const voice = loadCountVoice(ctx)
     const buffers = await Promise.all(
@@ -49,13 +51,19 @@ export class PracticeEngine {
       }),
     )
 
+    // A stereo stem takes two channels of the stretch node, a mono one a single
+    // channel. `first[i]` is where stem i starts.
     const length = Math.max(...buffers.map((b) => b.length))
     const channels: Float32Array[] = []
-    for (const buf of buffers) {
+    const first: number[] = []
+    const isMono = buffers.map((buf, i) => stems[i].mono || buf.numberOfChannels === 1)
+    buffers.forEach((buf, i) => {
+      first.push(channels.length)
       const left = buf.getChannelData(0)
-      const right = buf.numberOfChannels > 1 ? buf.getChannelData(1) : left
-      channels.push(padTo(left, length), padTo(right, length))
-    }
+      if (buf.numberOfChannels === 1) channels.push(padTo(left, length))
+      else if (isMono[i]) channels.push(downmix(left, buf.getChannelData(1), length))
+      else channels.push(padTo(left, length), padTo(buf.getChannelData(1), length))
+    })
 
     const stretch = await SignalsmithStretch(ctx, {
       numberOfInputs: 1,
@@ -71,11 +79,17 @@ export class PracticeEngine {
     stretch.connect(splitter)
     const gains = new Map<string, GainNode>()
     stems.forEach((s, i) => {
-      const merger = ctx.createChannelMerger(2)
-      splitter.connect(merger, 2 * i, 0)
-      splitter.connect(merger, 2 * i + 1, 1)
       const gain = ctx.createGain()
-      merger.connect(gain).connect(master)
+      if (isMono[i]) {
+        // One channel into the gain; the stereo master puts it in the centre.
+        splitter.connect(gain, first[i])
+      } else {
+        const merger = ctx.createChannelMerger(2)
+        splitter.connect(merger, first[i], 0)
+        splitter.connect(merger, first[i] + 1, 1)
+        merger.connect(gain)
+      }
+      gain.connect(master)
       gains.set(s.lane, gain)
     })
 
@@ -247,6 +261,16 @@ class ClickScheduler {
     osc.start(when)
     osc.stop(when + 0.06)
   }
+}
+
+/** Matches SAMPLE_RATE in server/src/bachata/config.py. */
+const STEM_SAMPLE_RATE = 44100
+
+/** (left + right) / 2, zero-padded to `length`. */
+function downmix(left: Float32Array, right: Float32Array, length: number): Float32Array {
+  const out = new Float32Array(length)
+  for (let i = 0; i < left.length; i++) out[i] = (left[i] + right[i]) / 2
+  return out
 }
 
 function padTo(data: Float32Array, length: number): Float32Array {

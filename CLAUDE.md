@@ -36,12 +36,12 @@ The tests never load ML models. Keep it that way: put logic in pure functions (`
 - **Section editing.** All edit operations live in `web/src/sectionEdits.ts` as pure functions (move boundary, split, remove, relabel, snap). Every edit must leave the sections tiling the whole track with no gaps or overlaps. The server enforces this too: the `Edits.sections` validator rejects anything else with 422. Boundaries snap to 8-count "1"s by default, or to single beats with Shift. Don't use Alt as a modifier: on Linux desktops Alt-drag moves the window.
 
 **Frontend audio (`web/src/audio/engine.ts`)**
-- **One stretch node for all stems.** Every stem is fed into a single Signalsmith Stretch AudioWorklet node as a channel pair: 2N output channels, then a ChannelSplitter, then a merger and gain per lane. One `schedule()` call moves every stem, so they cannot drift apart. Don't switch to one stretcher per stem.
+- **One stretch node for all stems.** Every stem is fed into a single Signalsmith Stretch AudioWorklet node, as a channel pair or, for a lane marked `mono` in `lanes.ts` (bass), a single channel. Its output goes through a ChannelSplitter, then a gain per lane (with a merger for stereo lanes). One `schedule()` call moves every stem, so they cannot drift apart. Don't switch to one stretcher per stem.
 - **Mute, solo, volume.** These are only lane `GainNode` values (`isAudible` in `store.ts`; any solo wins over mutes).
 - **Metronome.** The clicks are scheduled after the stretcher by a look-ahead timer that converts song-time beats to output time ((beat − now) / rate).
 - **Spoken count.** With the sound set to voice, the same scheduler plays `web/public/count/<1..8>.wav` instead of a click. The samples start exactly at the word, so they are scheduled like clicks. Regenerate them with `tools/make_count_voice.py` (Windows only, uses a SAPI voice). Don't use `speechSynthesis`: it cannot be scheduled on a beat.
 - **Time while paused.** `inputTime` from the stretch node only advances while it plays, so the engine tracks `pausedAt` itself.
-- **Memory.** All stems are decoded to Float32 in memory (about 500 MB for a 4-minute song with 6 stereo stems). That's acceptable for desktop-only use.
+- **Memory.** All stems are decoded to Float32 in memory: about 380 MB for a 4-minute song (4 stereo lanes and a mono bass at 44.1 kHz). The AudioContext is created at 44.1 kHz, the rate of the sources, because stems are decoded at the context's rate. That's acceptable for desktop-only use; a phone would need the song loaded in pieces.
 
 **UI state**
 - Zustand (`store.ts`) holds mix, tempo, loop and metronome. `PracticeView` pushes the state into the engine with effects and polls `engine.time()` once per animation frame.

@@ -3,6 +3,7 @@ import { api } from '../api'
 import { Logo } from '../App'
 import { PracticeEngine } from '../audio/engine'
 import { beatIndexAt, countForBeat } from '../counting'
+import { laneInfo } from '../lanes'
 import { clampTempo, jumpTarget, nextMetronome, shortcutFor } from '../shortcuts'
 import { isAudible, usePractice } from '../store'
 import type { Analysis, Edits, Peaks, Track } from '../types'
@@ -36,7 +37,7 @@ export function PracticeView({ trackId }: { trackId: string }) {
       const [{ analysis, edits }, peaks] = await Promise.all([api.analysis(trackId), api.peaks(track)])
       if (!analysis) throw new Error('This song has not been analysed yet.')
       engine = await PracticeEngine.load(
-        track.stems.map((s) => ({ lane: s.lane, url: api.stemUrl(track, s.file) })),
+        track.stems.map((s) => ({ lane: s.lane, url: api.stemUrl(track, s.file), mono: laneInfo(s.lane).mono })),
         (done, total) => setStatus(`Decoding instruments ${done}/${total}…`),
       )
       if (cancelled) return engine.dispose()

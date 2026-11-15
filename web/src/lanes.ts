@@ -3,12 +3,14 @@ export interface LaneInfo {
   name: string
   role: string
   color: string
+  /** Played as one channel to save memory; only for lanes that sit in the centre anyway. */
+  mono?: boolean
 }
 
 export const LANES: Record<string, LaneInfo> = {
   vocals: { name: 'Vocals', role: 'Lyrics and phrasing', color: '#E8D5A8' },
   guitars: { name: 'Guitars', role: 'Requinto and segunda', color: '#F2A541' },
-  bass: { name: 'Bass', role: 'Marks the 1 and 5', color: '#6E9BF2' },
+  bass: { name: 'Bass', role: 'Marks the 1 and 5', color: '#6E9BF2', mono: true },
   percussion: { name: 'Percussion', role: 'Bongó, güira, cencerro', color: '#E0635A' },
   other: { name: 'Other', role: 'Everything else', color: '#9A8FC8' },
 }
