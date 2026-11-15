@@ -15,6 +15,7 @@ The Makefile wraps everything (the user's shell aliases `make` to `make -j12`):
 - `make run`: build `web/dist` and serve it from FastAPI on :8000
 - `make test`: pytest, then `tsc --noEmit` and vitest
 - Single tests: `cd server && uv run pytest tests/test_counting.py::test_one_follows_bass_accent_parity`, or `cd web && npx vitest run src/counting.test.ts -t beatIndexAt`
+- Windows (no `make`): `start.bat` builds `web/dist` if missing and runs `uv run python -m bachata` in `server/` with `BACHATA_DEVICE=cpu` by default. Tests: `uv run pytest` in `server/`, `npx tsc --noEmit` and `npx vitest run` in `web/`.
 
 The tests never load ML models. Keep it that way: put logic in pure functions (`pipeline/counting.py`, `pipeline/sections.py`) and test those.
 
@@ -50,4 +51,6 @@ The tests never load ML models. Keep it that way: put logic in pure functions (`
 
 - `signalsmith-stretch` ships no types; they live in `web/src/audio/signalsmith-stretch.d.ts`, written from its README.
 - `audio-separator` binds its output dir when the model loads, so `separate.py` uses one fixed work dir (`<library>/.separator-work`) and clears it on each run.
+- On Windows, Smart App Control blocks the unsigned `bachata.exe` launcher that uv generates, so start the server with `python -m bachata` (`__main__.py`).
+- `BACHATA_DEVICE=cpu` sets `CUDA_VISIBLE_DEVICES=-1` in `config.py`, because `audio-separator` picks CUDA by itself whenever torch can see a GPU. This must happen before torch is imported.
 - `GET /api/tracks/{id}/files/...` only serves paths matching `SERVABLE` (`stems/*.opus`, `peaks.json`).

@@ -30,6 +30,10 @@ make test       # pytest, then tsc typecheck and vitest
 make notebook   # Jupyter: check separation and beat tracking on your own songs
 ```
 
+### Windows
+
+There is no `make` on Windows. After `uv sync` in `server/` and `npm install` in `web/`, double-click `start.bat`: it builds the UI if needed, starts the server with `python -m bachata` and opens the browser. It defaults to `BACHATA_DEVICE=cpu`, because it was written for a machine whose GPU the CUDA 12.8 PyTorch build cannot use; set `BACHATA_DEVICE=cuda` first if yours can. On the CPU a song takes several minutes to process.
+
 ## Using it
 
 1. **Import.** In the library, drop in an audio file or paste a YouTube link. The track runs through download, stem separation, beat tracking, counting and section detection. Progress shows live, and a failed track can be retried.
