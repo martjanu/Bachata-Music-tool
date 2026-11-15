@@ -24,7 +24,33 @@ def download_youtube(url: str, dest_dir: Path) -> tuple[Path, str, str | None]:
     with yt_dlp.YoutubeDL(opts) as ydl:
         info = ydl.extract_info(url, download=True)
         path = Path(ydl.prepare_filename(info))
-    return path, info.get("track") or info.get("title") or "Untitled", info.get("artist") or info.get("uploader")
+    title = info.get("track") or info.get("title") or "Untitled"
+    return path, title, clean_artist(info.get("artist"), info.get("uploader"))
+
+
+# More unique names than this means yt-dlp gave the full credit list, not the performers.
+MAX_ARTISTS = 3
+
+
+def clean_artist(artist: str | None, uploader: str | None = None) -> str | None:
+    """Turn yt-dlp's artist field into something short enough to show.
+
+    For YouTube Music uploads, `artist` is every credited person joined with
+    ", ": performers first, then writers, producers, studios and the label,
+    often with repeats. Repeats are dropped, and a list that is still long is
+    cut down to its first name, the main performer.
+    """
+    names: list[str] = []
+    for name in (artist or "").split(","):
+        name = name.strip()
+        if name and name not in names:
+            names.append(name)
+    if not names:
+        # Auto-generated channels are called "<artist> - Topic".
+        return (uploader or "").removesuffix(" - Topic").strip() or None
+    if len(names) > MAX_ARTISTS:
+        names = names[:1]
+    return ", ".join(names)
 
 
 def to_flac(src: Path, dest: Path) -> float:
