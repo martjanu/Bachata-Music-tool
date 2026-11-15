@@ -15,7 +15,7 @@ The Makefile wraps everything (the user's shell aliases `make` to `make -j12`):
 - `make run`: build `web/dist` and serve it from FastAPI on :8000
 - `make test`: pytest, then `tsc --noEmit` and vitest
 - Single tests: `cd server && uv run pytest tests/test_counting.py::test_one_follows_bass_accent_parity`, or `cd web && npx vitest run src/counting.test.ts -t beatIndexAt`
-- Windows (no `make`): `start.bat` builds `web/dist` if missing and runs `uv run python -m bachata` in `server/` with `BACHATA_DEVICE=cpu` by default. Tests: `uv run pytest` in `server/`, `npx tsc --noEmit` and `npx vitest run` in `web/`.
+- Windows (no `make`): `start.bat` builds `web/dist` and runs `uv run python -m bachata` in `server/` with `BACHATA_DEVICE=cpu` by default. Tests: `uv run pytest` in `server/`, `npx tsc --noEmit` and `npx vitest run` in `web/`.
 
 The tests never load ML models. Keep it that way: put logic in pure functions (`pipeline/counting.py`, `pipeline/sections.py`) and test those.
 
@@ -46,6 +46,7 @@ The tests never load ML models. Keep it that way: put logic in pure functions (`
 - Zustand (`store.ts`) holds mix, tempo, loop and metronome. `PracticeView` pushes the state into the engine with effects and polls `engine.time()` once per animation frame.
 - Waveform canvases are memoised and redraw only when peaks, colour or volume change. The playhead is a separate div.
 - Routing is hash-based: `#/track/<id>`.
+- Keyboard shortcuts: `web/src/shortcuts.ts` maps a key press to an action as a pure function (by `e.code`, so the digit row works on non-English layouts), and `PracticeView` carries it out. Update `SHORTCUT_HELP` and the README table when adding one.
 
 ## Gotchas
 

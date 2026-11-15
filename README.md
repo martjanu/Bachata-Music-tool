@@ -32,7 +32,7 @@ make notebook   # Jupyter: check separation and beat tracking on your own songs
 
 ### Windows
 
-There is no `make` on Windows. After `uv sync` in `server/` and `npm install` in `web/`, double-click `start.bat`: it builds the UI if needed, starts the server with `python -m bachata` and opens the browser. It defaults to `BACHATA_DEVICE=cpu`, because it was written for a machine whose GPU the CUDA 12.8 PyTorch build cannot use; set `BACHATA_DEVICE=cuda` first if yours can. On the CPU a song takes several minutes to process.
+There is no `make` on Windows. After `uv sync` in `server/` and `npm install` in `web/`, double-click `start.bat`: it builds the UI, starts the server with `python -m bachata` and opens the browser. It defaults to `BACHATA_DEVICE=cpu`, because it was written for a machine whose GPU the CUDA 12.8 PyTorch build cannot use; set `BACHATA_DEVICE=cuda` first if yours can. On the CPU a song takes several minutes to process.
 
 ## Using it
 
@@ -45,6 +45,21 @@ There is no `make` on Windows. After `uv sync` in `server/` and `npm install` in
    - **Split at playhead**, **Remove section**, or **Reset to detected**
 
    Your edits are saved next to the track and kept separate from the automatic analysis.
+
+### Keyboard shortcuts
+
+| Key | Action |
+| --- | --- |
+| Space | Play / pause |
+| ← → | Previous / next 8-count; with Shift, one beat |
+| Home | Back to the start of the loop, or of the song |
+| ↑ ↓ | Tempo ±5%; R returns to 100% |
+| 1–5 | Solo a lane, top to bottom; with Shift, mute it |
+| 0 | Full mix |
+| L | Loop the section under the playhead, or clear the loop |
+| M | Next click mode |
+
+The same list is under **Keyboard shortcuts** in the Practice focus panel. Shortcuts are off while a slider or text field has focus.
 
 Intro, outro, derecho and mambo are detected automatically from vocal and percussion energy. Majao and breaks are not detected yet, so you mark them yourself.
 
@@ -87,5 +102,5 @@ See `CLAUDE.md` for architecture notes and the rules the code relies on.
 
 0. **Spike:** run `notebooks/00_separation_spike.ipynb` on about 10 songs you know well and decide whether the lanes are good enough.
 1. **First usable version (done):** import, 5 lanes, mute, solo and volume, tempo change at the same pitch, 1–8 counter with a nudge, click track.
-2. **Sections and practice flow:** interactive section editing with majao and break labels (done). Still to do: a spoken count, keyboard shortcuts, and tuning the section rules across more songs.
+2. **Sections and practice flow:** interactive section editing with majao and break labels, and keyboard shortcuts (done). Still to do: a spoken count, and tuning the section rules across more songs.
 3. **Bachata-specific lanes:** split percussion into bongó and güira, and guitars into requinto and segunda (marked as approximate). Train a section classifier on your edits.

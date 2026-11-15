@@ -5,12 +5,11 @@ rem launcher, which Smart App Control blocks because it is unsigned.
 setlocal
 cd /d "%~dp0"
 
-if not exist "web\dist\index.html" (
-    echo Building the web interface...
-    pushd web
-    call npm run build || (popd & echo Build failed. & pause & exit /b 1)
-    popd
-)
+rem Always rebuild, so the served UI is never older than the source.
+echo Building the web interface...
+pushd web
+call npm run build || (popd & echo Build failed. & pause & exit /b 1)
+popd
 
 rem Quadro P620 (Pascal, 2 GB) is not supported by the CUDA 12.8 PyTorch build.
 if "%BACHATA_DEVICE%"=="" set BACHATA_DEVICE=cpu

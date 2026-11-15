@@ -136,5 +136,5 @@ def main() -> None:
     import uvicorn
 
     logging.basicConfig(level=logging.INFO)
-    print(f"Bachata Musicality → http://{config.HOST}:{config.PORT}  (library: {config.LIBRARY_DIR})")
+    print(f"Bachata Musicality: http://{config.HOST}:{config.PORT}  (library: {config.LIBRARY_DIR})")
     uvicorn.run(create_app(), host=config.HOST, port=config.PORT)
