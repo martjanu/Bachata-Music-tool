@@ -36,7 +36,7 @@ There is no `make` on Windows. After `uv sync` in `server/` and `npm install` in
 
 ## Using it
 
-1. **Import.** In the library, drop in an audio file or paste a YouTube link. The track runs through download, stem separation, beat tracking, counting and section detection. Progress shows live, and a failed track can be retried.
+1. **Import.** In the library, drop in an audio file or paste a YouTube link. The track runs through download, stem separation, beat tracking, counting and section detection. Progress shows live, and a failed track can be retried. **Redo** processes a finished song again with the current pipeline, reusing the stored audio and keeping your edits.
 2. **Practise.** Open a track to get one waveform lane per instrument, with mute, solo and volume controls. Space plays and pauses. Change the tempo; the pitch stays the same. The metronome can sound on the 1 only, on the 1 plus the taps (4 and 8), or on every beat, either as a click or as a voice that says the count ("one" … "eight"). If the counter's "1" is in the wrong place, move it one beat at a time with −1 and +1.
 3. **Focus presets** set up common drills: bass alone to find the 1, percussion alone to feel the 4 and 8, guitars, vocals, then the full mix again.
 4. **Sections.** Click a section in the strip to loop it. Choose **Edit sections** to fix the detection:
@@ -105,3 +105,5 @@ See `CLAUDE.md` for architecture notes and the rules the code relies on.
 1. **First usable version (done):** import, 5 lanes, mute, solo and volume, tempo change at the same pitch, 1–8 counter with a nudge, click track.
 2. **Sections and practice flow:** interactive section editing with majao and break labels, keyboard shortcuts and a spoken count (done). Still to do: tuning the section rules across more songs.
 3. **Bachata-specific lanes:** split percussion into bongó and güira, and guitars into requinto and segunda (marked as approximate). Train a section classifier on your edits.
+
+**Later:** a mobile version of the app. This is only an intention for now: nothing is designed or started, and the current app is desktop-only.
