@@ -62,7 +62,7 @@ There is no `make` on Windows. After `uv sync` in `server/` and `npm install` in
 
 The same list is under **Keyboard shortcuts** in the Practice focus panel. Shortcuts are off while a slider or text field has focus.
 
-Intro, outro, derecho and mambo are detected automatically from vocal and percussion energy. Majao and breaks are not detected yet, so you mark them yourself.
+Intro, derecho, mambo, break and outro are detected automatically from whether someone is singing and whether the rhythm section is playing. A detected break is a phrase or more without percussion; shorter stops are not found. Majao is not detected yet, so you mark it yourself. Treat the detected sections as a first draft to correct.
 
 ## Configuration
 
@@ -103,7 +103,7 @@ See `CLAUDE.md` for architecture notes and the rules the code relies on.
 
 0. **Spike:** run `notebooks/00_separation_spike.ipynb` on about 10 songs you know well and decide whether the lanes are good enough.
 1. **First usable version (done):** import, 5 lanes, mute, solo and volume, tempo change at the same pitch, 1–8 counter with a nudge, click track.
-2. **Sections and practice flow:** interactive section editing with majao and break labels, keyboard shortcuts and a spoken count (done). Still to do: tuning the section rules across more songs.
+2. **Sections and practice flow:** interactive section editing with majao and break labels, keyboard shortcuts and a spoken count (done). The section rules were reworked on six songs; still to do: check them by ear against more songs, and detect majao.
 3. **Bachata-specific lanes:** split percussion into bongó and güira, and guitars into requinto and segunda (marked as approximate). Train a section classifier on your edits.
 
 **Later:** a mobile version of the app. This is only an intention for now: nothing is designed or started, and the current app is desktop-only.

@@ -32,7 +32,8 @@ The tests never load ML models. Keep it that way: put logic in pure functions (`
 **Bachata counting**
 - Beat This! gives beats plus downbeats (the start of each 4-beat bar). An 8-count spans two bars, so `choose_one_index` picks the bar parity with the strongest bass accent.
 - `count_for_beat` exists in both `counting.py` and `web/src/counting.ts`, and the two must stay identical.
-- Section rules label each 8-count phrase as intro, outro, mambo or derecho, using vocal and percussion energy. Majao and break are not auto-detected yet; the user marks them.
+- Section rules (`sections.py`) label each 8-count phrase as intro, derecho, mambo, break or outro from two facts per phrase: is someone singing, and is the rhythm (percussion, bass) playing. A break here means percussion dropping out for a phrase or more, not a stop of a few beats. Majao is not auto-detected yet; the user marks it. The thresholds were set from the energies of six songs, not by listening.
+- `estimate_bpm` averages the steady beat intervals. Beat times come in 20 ms steps, so the median interval alone gives only a few possible tempos.
 - **Section editing.** All edit operations live in `web/src/sectionEdits.ts` as pure functions (move boundary, split, remove, relabel, snap). Every edit must leave the sections tiling the whole track with no gaps or overlaps. The server enforces this too: the `Edits.sections` validator rejects anything else with 422. Boundaries snap to 8-count "1"s by default, or to single beats with Shift. Don't use Alt as a modifier: on Linux desktops Alt-drag moves the window.
 
 **Frontend audio (`web/src/audio/engine.ts`)**
