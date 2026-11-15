@@ -29,6 +29,9 @@ class TrackMeta(BaseModel):
     error: str | None = None
     stems: list[Stem] = Field(default_factory=list)
     created_at: str
+    # Goes up each time processing finishes. Stem and peak URLs carry it, because
+    # those files are served as immutable and a redo replaces them in place.
+    revision: int = 0
 
 
 class Section(BaseModel):

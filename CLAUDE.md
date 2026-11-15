@@ -57,4 +57,5 @@ The tests never load ML models. Keep it that way: put logic in pure functions (`
 - `BACHATA_DEVICE=cpu` sets `CUDA_VISIBLE_DEVICES=-1` in `config.py`, because `audio-separator` picks CUDA by itself whenever torch can see a GPU. This must happen before torch is imported.
 - `audio-separator` scales each stem whose peak is above 0.9 down by its own factor, which changes the balance between lanes (percussion was 4 dB too quiet on a loud master). `separate.py` therefore feeds it the source at `INPUT_GAIN` and restores the level with one gain for all lanes. Keep the lanes summing to the source.
 - Library JSON is read and written as UTF-8 explicitly. The Windows default (cp1252) cannot store every title; files written that way by older versions are still read.
+- Stems and peaks are served with `Cache-Control: immutable`, and a redo (`POST .../retry` on a ready track) overwrites them in place. `TrackMeta.revision` goes up on every finished run and the frontend appends it as `?v=`; keep that when adding served files.
 - `GET /api/tracks/{id}/files/...` only serves paths matching `SERVABLE` (`stems/*.opus`, `peaks.json`).

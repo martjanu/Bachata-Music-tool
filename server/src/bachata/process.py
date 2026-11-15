@@ -67,5 +67,5 @@ def process(lib: Library, track_id: str) -> None:
         wav.unlink()
         stems.append(Stem(lane=lane, file=f"{lane}.opus"))
 
-    lib.update(track_id, status="ready", progress=1.0, stems=stems)
+    lib.update(track_id, status="ready", progress=1.0, stems=stems, revision=lib.meta(track_id).revision + 1)
 

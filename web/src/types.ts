@@ -20,6 +20,7 @@ export interface Track {
   error: string | null
   stems: Stem[]
   created_at: string
+  revision: number
 }
 
 export interface Section {

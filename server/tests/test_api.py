@@ -57,3 +57,16 @@ def test_section_edits_are_validated(client):
         assert client.put(f"/api/tracks/{tid}/edits", json={"sections": bad}).status_code == 422
 
     assert client.put(f"/api/tracks/{tid}/edits", json={"sections": None}).json()["sections"] is None
+
+
+def test_ready_track_can_be_redone_but_a_running_one_cannot(client, tmp_path):
+    from bachata.library import Library
+
+    tid = client.post("/api/tracks/from-url", json={"url": "https://youtu.be/x"}).json()["id"]
+    assert client.get(f"/api/tracks/{tid}").json()["revision"] == 0
+    assert client.post(f"/api/tracks/{tid}/retry").status_code == 409  # still queued
+    Library(tmp_path).update(tid, status="ready", revision=1)
+    redo = client.post(f"/api/tracks/{tid}/retry")
+    assert redo.status_code == 200
+    assert redo.json()["status"] == "queued"
+    assert redo.json()["revision"] == 1

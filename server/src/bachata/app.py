@@ -67,9 +67,11 @@ def create_app(library_dir: Path = config.LIBRARY_DIR, start_worker: bool = True
 
     @app.post("/api/tracks/{track_id}/retry")
     def retry_track(track_id: str) -> TrackMeta:
+        """Process a track again: a failed one, or a ready one to redo it with the
+        current pipeline. The stored source is reused; edits are kept."""
         meta = meta_or_404(track_id)
-        if meta.status != "failed":
-            raise HTTPException(409, "only failed tracks can be retried")
+        if meta.status not in ("failed", "ready"):
+            raise HTTPException(409, "this track is already being processed")
         meta = lib.update(track_id, status="queued", error=None)
         jobs.enqueue(track_id)
         return meta

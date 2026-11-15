@@ -39,7 +39,9 @@ export function LibraryView() {
     setTracks((ts) => [t, ...ts])
     setError(null)
   }
-  const uploadFiles = (files: FileList | null) => {
+  const reprocess = (t: Track) =>
+    api.retry(t.id).then((n) => setTracks((ts) => ts.map((x) => (x.id === n.id ? n : x))), (e) => setError(String(e)))
+  const uploadFiles =(files: FileList | null) => {
     for (const f of Array.from(files ?? [])) api.upload(f).then(added, (e) => setError(String(e)))
   }
   const submitUrl = (e: React.FormEvent) => {
@@ -112,8 +114,15 @@ export function LibraryView() {
                 </div>
                 <div className="row">
                   {t.status === 'failed' && (
-                    <button className="button secondary" onClick={() => api.retry(t.id).then((n) => setTracks((ts) => ts.map((x) => (x.id === n.id ? n : x))))}>
-                      Retry
+                    <button className="button secondary" onClick={() => reprocess(t)}>Retry</button>
+                  )}
+                  {t.status === 'ready' && (
+                    <button
+                      className="button ghost"
+                      title="Split and analyse this song again. Your section edits are kept."
+                      onClick={() => confirm(`Process “${t.title}” again? It will be unavailable until it finishes.`) && reprocess(t)}
+                    >
+                      Redo
                     </button>
                   )}
                   <button

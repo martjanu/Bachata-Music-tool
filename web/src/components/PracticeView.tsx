@@ -32,14 +32,11 @@ export function PracticeView({ trackId }: { trackId: string }) {
     let cancelled = false
     let engine: PracticeEngine | null = null
     ;(async () => {
-      const [track, { analysis, edits }, peaks] = await Promise.all([
-        api.track(trackId),
-        api.analysis(trackId),
-        api.peaks(trackId),
-      ])
+      const track = await api.track(trackId)
+      const [{ analysis, edits }, peaks] = await Promise.all([api.analysis(trackId), api.peaks(track)])
       if (!analysis) throw new Error('This song has not been analysed yet.')
       engine = await PracticeEngine.load(
-        track.stems.map((s) => ({ lane: s.lane, url: api.stemUrl(trackId, s.file) })),
+        track.stems.map((s) => ({ lane: s.lane, url: api.stemUrl(track, s.file) })),
         (done, total) => setStatus(`Decoding instruments ${done}/${total}…`),
       )
       if (cancelled) return engine.dispose()

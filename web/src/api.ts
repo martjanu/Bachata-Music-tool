@@ -34,8 +34,9 @@ export const api = {
       body: JSON.stringify(edits),
     }).then(json<Edits>),
 
-  peaks: (id: string) => fetch(`/api/tracks/${id}/files/peaks.json`).then(json<Peaks>),
-  stemUrl: (id: string, file: string) => `/api/tracks/${id}/files/stems/${file}`,
+  // These files are cached as immutable; the revision changes when a track is redone.
+  peaks: (t: Track) => fetch(`/api/tracks/${t.id}/files/peaks.json?v=${t.revision}`).then(json<Peaks>),
+  stemUrl: (t: Track, file: string) => `/api/tracks/${t.id}/files/stems/${file}?v=${t.revision}`,
 
   /** Follow a track's processing until it is ready or failed. Returns an unsubscribe function. */
   follow: (id: string, onUpdate: (t: Track) => void) => {
