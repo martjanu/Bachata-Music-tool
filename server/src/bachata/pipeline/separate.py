@@ -40,11 +40,34 @@ def _separator():
     return sep
 
 
+# audio-separator scales every stem whose peak is above 0.9 down to 0.9, each
+# stem by its own factor, and that cannot be switched off. On a loud master the
+# drum stem peaks around 1.5, so percussion came out 4 dB too quiet next to a
+# bass that was left alone. Feeding it a quieter copy keeps every stem below the
+# threshold (Demucs is scale-invariant); the level is restored afterwards with
+# one gain for all lanes, so they still add up to the original mix.
+INPUT_GAIN = 0.25
+PEAK_CEILING = 0.98
+
+
+def restore_gain(peak: float) -> float:
+    """Gain that undoes INPUT_GAIN for every lane, given the loudest sample over
+    all lanes. It backs off just enough that this sample lands on PEAK_CEILING
+    instead of clipping; all lanes share it, so their balance is untouched."""
+    true_peak = peak / INPUT_GAIN
+    return min(1.0, PEAK_CEILING / true_peak if true_peak > 0 else 1.0) / INPUT_GAIN
+
+
 def separate(source: Path, stems_dir: Path) -> dict[str, Path]:
     """Writes stems_dir/<lane>.wav and returns {lane: path} in LANE_ORDER."""
     shutil.rmtree(WORK_DIR, ignore_errors=True)
     WORK_DIR.mkdir(parents=True)
-    outputs = _separator().separate(str(source))
+    quiet = WORK_DIR / "input.wav"
+    mix, mix_sr = sf.read(str(source), dtype="float32", always_2d=True)
+    # 24-bit, because the stems are written at the input's bit depth.
+    sf.write(str(quiet), mix * INPUT_GAIN, mix_sr, subtype="PCM_24")
+    del mix
+    outputs = _separator().separate(str(quiet))
 
     lanes: dict[str, np.ndarray] = {}
     sr = None
@@ -58,10 +81,11 @@ def separate(source: Path, stems_dir: Path) -> dict[str, Path]:
         lanes[lane] = lanes[lane] + audio if lane in lanes else audio
     shutil.rmtree(WORK_DIR, ignore_errors=True)
 
+    gain = restore_gain(max((float(np.abs(a).max()) for a in lanes.values()), default=0.0))
     out = {}
     for lane in LANE_ORDER:
         if lane in lanes:
             path = stems_dir / f"{lane}.wav"
-            sf.write(str(path), np.clip(lanes[lane], -1, 1), sr)
+            sf.write(str(path), np.clip(lanes[lane] * gain, -1, 1), sr)
             out[lane] = path
     return out
