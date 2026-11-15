@@ -25,6 +25,19 @@ from .models import Analysis, Edits, Source, TrackMeta
 TRACK_ID = re.compile(r"^[0-9a-f]{12}$")
 
 
+def _read(path: Path) -> str:
+    """Read a JSON file as UTF-8.
+
+    Files written on Windows before the encoding was pinned are in cp1252;
+    they are still accepted, and become UTF-8 the next time they are written.
+    """
+    data = path.read_bytes()
+    try:
+        return data.decode("utf-8")
+    except UnicodeDecodeError:
+        return data.decode("cp1252")
+
+
 class Library:
     def __init__(self, root: Path):
         self.root = root
@@ -54,7 +67,7 @@ class Library:
         path = self.dir(track_id) / "meta.json"
         if not path.exists():
             raise KeyError(track_id)
-        return TrackMeta.model_validate_json(path.read_text())
+        return TrackMeta.model_validate_json(_read(path))
 
     def write_meta(self, meta: TrackMeta) -> None:
         self._write(self.dir(meta.id) / "meta.json", meta)
@@ -67,14 +80,14 @@ class Library:
 
     def analysis(self, track_id: str) -> Analysis | None:
         path = self.dir(track_id) / "analysis.json"
-        return Analysis.model_validate_json(path.read_text()) if path.exists() else None
+        return Analysis.model_validate_json(_read(path)) if path.exists() else None
 
     def write_analysis(self, track_id: str, analysis: Analysis) -> None:
         self._write(self.dir(track_id) / "analysis.json", analysis)
 
     def edits(self, track_id: str) -> Edits:
         path = self.dir(track_id) / "edits.json"
-        return Edits.model_validate_json(path.read_text()) if path.exists() else Edits()
+        return Edits.model_validate_json(_read(path)) if path.exists() else Edits()
 
     def write_edits(self, track_id: str, edits: Edits) -> None:
         self._write(self.dir(track_id) / "edits.json", edits)
@@ -87,5 +100,5 @@ class Library:
         # Write-then-rename so a crash never leaves a half-written JSON file.
         tmp = path.with_suffix(path.suffix + ".tmp")
         text = model.model_dump_json(indent=2) if isinstance(model, BaseModel) else json.dumps(model)
-        tmp.write_text(text)
+        tmp.write_text(text, encoding="utf-8")
         tmp.replace(path)
