@@ -41,3 +41,16 @@ def test_count_for_beat_wraps_and_shifts():
 def test_phrase_starts_every_eight_beats():
     beats = grid(20)
     assert counting.phrase_starts(beats, 3) == [beats[3], beats[11], beats[19]]
+
+
+def test_estimate_bpm_averages_out_the_20_ms_grid():
+    # 130 BPM is 0.4615 s per beat; on a 20 ms grid that becomes a mix of 0.46 and 0.48.
+    beats = [round(round(i * 60 / 130 / 0.02) * 0.02, 2) for i in range(200)]
+    assert counting.estimate_bpm(beats) == 130.0
+
+
+def test_estimate_bpm_ignores_missed_and_doubled_beats():
+    beats = grid(64, bpm=120)
+    del beats[10:13]  # three beats missed in a sparse intro: one 2 s gap
+    beats.insert(30, beats[29] + 0.08)  # a doubled beat
+    assert counting.estimate_bpm(beats) == 120.0

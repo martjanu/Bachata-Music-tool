@@ -10,11 +10,24 @@ from statistics import median
 DOWNBEAT_TOLERANCE = 0.07  # seconds between a downbeat and its matching beat
 
 
+# Beat intervals this close to the median are averaged for the tempo.
+STEADY_INTERVAL = 0.15
+
+
 def estimate_bpm(beats: list[float]) -> float:
-    if len(beats) < 2:
-        return 0.0
+    """Tempo from the average of the steady beat intervals.
+
+    Beat times come in 20 ms steps, so the median interval alone only yields a
+    few possible tempos (125.0, 130.4, 136.4 …). Averaging recovers the value
+    in between; intervals far from the median (missed beats in a sparse intro,
+    a doubled beat) are left out so they cannot pull the average.
+    """
     intervals = [b - a for a, b in zip(beats, beats[1:]) if b > a]
-    return round(60.0 / median(intervals), 1)
+    if not intervals:
+        return 0.0
+    typical = median(intervals)
+    steady = [x for x in intervals if abs(x - typical) <= STEADY_INTERVAL * typical]
+    return round(60.0 * len(steady) / sum(steady), 1)
 
 
 def downbeat_indices(beats: list[float], downbeats: list[float]) -> list[int]:
