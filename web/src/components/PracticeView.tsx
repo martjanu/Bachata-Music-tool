@@ -3,6 +3,7 @@ import { api } from '../api'
 import { Logo } from '../App'
 import { PracticeEngine } from '../audio/engine'
 import { beatIndexAt, countForBeat } from '../counting'
+import { clampTempo, jumpTarget, nextMetronome, shortcutFor } from '../shortcuts'
 import { isAudible, usePractice } from '../store'
 import type { Analysis, Edits, Peaks, Track } from '../types'
 import { BeatCounter } from './BeatCounter'
@@ -86,19 +87,6 @@ export function PracticeView({ trackId }: { trackId: string }) {
     else engine.play()
   }, [engine])
 
-  // Space toggles play while focus is not in a text field.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const el = e.target as HTMLElement
-      if (e.code === 'Space' && !['INPUT', 'TEXTAREA', 'BUTTON'].includes(el.tagName)) {
-        e.preventDefault()
-        togglePlay()
-      }
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [togglePlay])
-
   const saveEdits = useCallback(
     (edits: Edits) => {
       setData((d) => (d ? { ...d, edits } : d))
@@ -108,6 +96,59 @@ export function PracticeView({ trackId }: { trackId: string }) {
   )
 
   const sections = useMemo(() => (data ? data.edits.sections ?? data.analysis.sections : []), [data])
+
+  // Keyboard shortcuts (see shortcuts.ts). Store state is read at key time, so
+  // the listener is not re-bound on every mixer change.
+  useEffect(() => {
+    if (!data) return
+    const { engine, analysis, track } = data
+    const onKey = (e: KeyboardEvent) => {
+      // A focused control (e.g. a section boundary) already used this key.
+      if (e.defaultPrevented) return
+      const action = shortcutFor({
+        code: e.code,
+        shiftKey: e.shiftKey,
+        ctrlKey: e.ctrlKey,
+        metaKey: e.metaKey,
+        altKey: e.altKey,
+        targetTag: (e.target as HTMLElement).tagName,
+      })
+      if (!action) return
+      e.preventDefault()
+      const s = usePractice.getState()
+      const lane = 'index' in action ? track.stems[action.index]?.lane : undefined
+      switch (action.type) {
+        case 'toggle-play':
+          return togglePlay()
+        case 'jump':
+          return engine.seek(
+            jumpTarget(engine.time(), analysis.beats, oneIndex, shift, action.phrases, action.dir, engine.isPlaying()),
+          )
+        case 'restart':
+          return engine.seek(s.loop ? s.loop[0] : 0)
+        case 'tempo':
+          return s.setTempo(clampTempo(s.tempo + action.delta))
+        case 'tempo-reset':
+          return s.setTempo(100)
+        case 'solo':
+          return lane && s.toggleSolo(lane)
+        case 'mute':
+          return lane && s.toggleMute(lane)
+        case 'full-mix':
+          return s.soloOnly([])
+        case 'metronome':
+          return s.setMetronome(nextMetronome(s.metronome))
+        case 'loop': {
+          if (s.loop) return s.setLoop(null)
+          const t = engine.time()
+          const here = sections.find((sec) => t >= sec.start && t < sec.end)
+          return here && s.setLoop([here.start, here.end])
+        }
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [data, togglePlay, oneIndex, shift, sections])
 
   if (!data || !engine) {
     return (

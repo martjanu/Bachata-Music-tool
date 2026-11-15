@@ -1,4 +1,5 @@
 import { laneInfo, PRESETS } from '../lanes'
+import { SHORTCUT_HELP } from '../shortcuts'
 import { usePractice } from '../store'
 
 export function FocusPanel({ lanes }: { lanes: string[] }) {
@@ -24,6 +25,17 @@ export function FocusPanel({ lanes }: { lanes: string[] }) {
           </button>
         )
       })}
+      <details className="shortcuts">
+        <summary className="muted small">Keyboard shortcuts</summary>
+        <dl>
+          {SHORTCUT_HELP.map((s) => (
+            <div key={s.keys}>
+              <dt className="mono">{s.keys}</dt>
+              <dd className="muted small">{s.does}</dd>
+            </div>
+          ))}
+        </dl>
+      </details>
     </aside>
   )
 }
