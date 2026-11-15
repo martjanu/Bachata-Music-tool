@@ -27,9 +27,10 @@ export class PracticeEngine {
     private stretch: StretchNode,
     private gains: Map<string, GainNode>,
     duration: number,
+    voice: AudioBuffer[],
   ) {
     this.duration = duration
-    this.clicks = new ClickScheduler(ctx, () => this.time(), () => (this.playing ? this.rate : 0))
+    this.clicks = new ClickScheduler(ctx, voice, () => this.time(), () => (this.playing ? this.rate : 0))
   }
 
   static async load(
@@ -38,6 +39,7 @@ export class PracticeEngine {
   ): Promise<PracticeEngine> {
     const ctx = new AudioContext({ latencyHint: 'interactive' })
     let done = 0
+    const voice = loadCountVoice(ctx)
     const buffers = await Promise.all(
       stems.map(async (s) => {
         const data = await fetch(s.url).then((r) => r.arrayBuffer())
@@ -77,7 +79,7 @@ export class PracticeEngine {
       gains.set(s.lane, gain)
     })
 
-    return new PracticeEngine(ctx, stretch, gains, length / ctx.sampleRate)
+    return new PracticeEngine(ctx, stretch, gains, length / ctx.sampleRate, await voice)
   }
 
   /** Current position in the song, seconds. */
@@ -124,8 +126,13 @@ export class PracticeEngine {
     this.gains.get(lane)?.gain.setTargetAtTime(gain, this.ctx.currentTime, 0.015)
   }
 
-  setMetronome(beats: number[], countOf: (beatIndex: number) => number, mode: MetronomeMode): void {
-    this.clicks.configure(beats, countOf, mode)
+  setMetronome(
+    beats: number[],
+    countOf: (beatIndex: number) => number,
+    mode: MetronomeMode,
+    sound: MetronomeSound = 'click',
+  ): void {
+    this.clicks.configure(beats, countOf, mode, sound)
   }
 
   async dispose(): Promise<void> {
@@ -141,28 +148,52 @@ export class PracticeEngine {
 }
 
 export type MetronomeMode = 'off' | 'one' | 'taps' | 'all'
+/** What marks a beat: a click, or a voice saying its count. */
+export type MetronomeSound = 'click' | 'voice'
+
+/**
+ * The spoken numbers 1..8 (web/public/count, made by tools/make_count_voice.py).
+ * Each sample starts right at the word, so it can be scheduled on the beat like
+ * a click. Returns [] when they cannot be loaded; the voice then falls back to clicks.
+ */
+async function loadCountVoice(ctx: AudioContext): Promise<AudioBuffer[]> {
+  try {
+    return await Promise.all(
+      [1, 2, 3, 4, 5, 6, 7, 8].map(async (n) => {
+        const r = await fetch(`${import.meta.env.BASE_URL}count/${n}.wav`)
+        if (!r.ok) throw new Error(r.statusText)
+        return ctx.decodeAudioData(await r.arrayBuffer())
+      }),
+    )
+  } catch {
+    return []
+  }
+}
 
 /** Look-ahead scheduler: every 25 ms, queue clicks for beats in the next ~120 ms of output. */
 class ClickScheduler {
   private beats: number[] = []
   private countOf: (i: number) => number = () => 1
   private mode: MetronomeMode = 'off'
+  private sound: MetronomeSound = 'click'
   private lastScheduled = -1
   private lastTime = 0
   private timer: number
 
   constructor(
     private ctx: AudioContext,
+    private voice: AudioBuffer[],
     private songTime: () => number,
     private rate: () => number,
   ) {
     this.timer = window.setInterval(() => this.tick(), 25)
   }
 
-  configure(beats: number[], countOf: (i: number) => number, mode: MetronomeMode) {
+  configure(beats: number[], countOf: (i: number) => number, mode: MetronomeMode, sound: MetronomeSound) {
     this.beats = beats
     this.countOf = countOf
     this.mode = mode
+    this.sound = sound
     this.reset()
   }
 
@@ -188,8 +219,21 @@ class ClickScheduler {
       const count = this.countOf(i)
       const tap = count === 4 || count === 8
       const audible = this.mode === 'all' || (this.mode === 'one' && count === 1) || (this.mode === 'taps' && (tap || count === 1))
-      if (audible) this.click(this.ctx.currentTime + (this.beats[i] - t) / rate, count === 1 ? 1600 : tap ? 1100 : 800)
+      if (!audible) continue
+      const when = this.ctx.currentTime + (this.beats[i] - t) / rate
+      const word = this.sound === 'voice' ? this.voice[count - 1] : undefined
+      if (word) this.say(when, word, count === 1 ? 1 : 0.7)
+      else this.click(when, count === 1 ? 1600 : tap ? 1100 : 800)
     }
+  }
+
+  private say(when: number, word: AudioBuffer, gain: number) {
+    const src = this.ctx.createBufferSource()
+    const vol = this.ctx.createGain()
+    src.buffer = word
+    vol.gain.value = gain
+    src.connect(vol).connect(this.ctx.destination)
+    src.start(when)
   }
 
   private click(when: number, freq: number) {

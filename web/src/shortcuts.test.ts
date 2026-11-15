@@ -22,6 +22,7 @@ describe('shortcutFor', () => {
     expect(shortcutFor(press('Home'))).toEqual({ type: 'restart' })
     expect(shortcutFor(press('KeyL'))).toEqual({ type: 'loop' })
     expect(shortcutFor(press('KeyM'))).toEqual({ type: 'metronome' })
+    expect(shortcutFor(press('KeyV'))).toEqual({ type: 'metronome-sound' })
     expect(shortcutFor(press('KeyQ'))).toBeNull()
   })
 

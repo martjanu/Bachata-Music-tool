@@ -37,7 +37,7 @@ There is no `make` on Windows. After `uv sync` in `server/` and `npm install` in
 ## Using it
 
 1. **Import.** In the library, drop in an audio file or paste a YouTube link. The track runs through download, stem separation, beat tracking, counting and section detection. Progress shows live, and a failed track can be retried.
-2. **Practise.** Open a track to get one waveform lane per instrument, with mute, solo and volume controls. Space plays and pauses. Change the tempo; the pitch stays the same. The metronome can click on the 1 only, on the 1 plus the taps (4 and 8), or on every beat. If the counter's "1" is in the wrong place, move it one beat at a time with −1 and +1.
+2. **Practise.** Open a track to get one waveform lane per instrument, with mute, solo and volume controls. Space plays and pauses. Change the tempo; the pitch stays the same. The metronome can sound on the 1 only, on the 1 plus the taps (4 and 8), or on every beat, either as a click or as a voice that says the count ("one" … "eight"). If the counter's "1" is in the wrong place, move it one beat at a time with −1 and +1.
 3. **Focus presets** set up common drills: bass alone to find the 1, percussion alone to feel the 4 and 8, guitars, vocals, then the full mix again.
 4. **Sections.** Click a section in the strip to loop it. Choose **Edit sections** to fix the detection:
    - drag a boundary to move it. It snaps to the "1" of an 8-count; hold Shift to snap to single beats. A focused boundary also moves with the arrow keys (Shift+arrow moves it by one beat).
@@ -57,7 +57,8 @@ There is no `make` on Windows. After `uv sync` in `server/` and `npm install` in
 | 1–5 | Solo a lane, top to bottom; with Shift, mute it |
 | 0 | Full mix |
 | L | Loop the section under the playhead, or clear the loop |
-| M | Next click mode |
+| M | Next metronome mode |
+| V | Click or spoken count |
 
 The same list is under **Keyboard shortcuts** in the Practice focus panel. Shortcuts are off while a slider or text field has focus.
 
@@ -102,5 +103,5 @@ See `CLAUDE.md` for architecture notes and the rules the code relies on.
 
 0. **Spike:** run `notebooks/00_separation_spike.ipynb` on about 10 songs you know well and decide whether the lanes are good enough.
 1. **First usable version (done):** import, 5 lanes, mute, solo and volume, tempo change at the same pitch, 1–8 counter with a nudge, click track.
-2. **Sections and practice flow:** interactive section editing with majao and break labels, and keyboard shortcuts (done). Still to do: a spoken count, and tuning the section rules across more songs.
+2. **Sections and practice flow:** interactive section editing with majao and break labels, keyboard shortcuts and a spoken count (done). Still to do: tuning the section rules across more songs.
 3. **Bachata-specific lanes:** split percussion into bongó and güira, and guitars into requinto and segunda (marked as approximate). Train a section classifier on your edits.

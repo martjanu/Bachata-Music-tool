@@ -13,6 +13,7 @@ export type ShortcutAction =
   | { type: 'mute'; index: number }
   | { type: 'full-mix' }
   | { type: 'metronome' }
+  | { type: 'metronome-sound' }
   | { type: 'loop' }
 
 export interface KeyPress {
@@ -38,7 +39,8 @@ export const SHORTCUT_HELP: { keys: string; does: string }[] = [
   { keys: '1–5', does: 'Solo a lane (Shift: mute it)' },
   { keys: '0', does: 'Full mix' },
   { keys: 'L', does: 'Loop the section under the playhead' },
-  { keys: 'M', does: 'Next click mode' },
+  { keys: 'M', does: 'Next metronome mode' },
+  { keys: 'V', does: 'Click or spoken count' },
 ]
 
 /**
@@ -75,6 +77,8 @@ export function shortcutFor(k: KeyPress): ShortcutAction | null {
       return { type: 'loop' }
     case 'KeyM':
       return { type: 'metronome' }
+    case 'KeyV':
+      return { type: 'metronome-sound' }
   }
   return null
 }

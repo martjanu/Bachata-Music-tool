@@ -25,7 +25,7 @@ export function PracticeView({ trackId }: { trackId: string }) {
   const [status, setStatus] = useState('Loading song…')
   const [time, setTime] = useState(0)
   const [playing, setPlaying] = useState(false)
-  const { mix, tempo, loop, metronome, initLanes } = usePractice()
+  const { mix, tempo, loop, metronome, metronomeSound, initLanes } = usePractice()
 
   // Load metadata, analysis, waveform peaks and decode every stem into the engine.
   useEffect(() => {
@@ -65,8 +65,8 @@ export function PracticeView({ trackId }: { trackId: string }) {
   useEffect(() => engine?.setRate(tempo / 100), [engine, tempo])
   useEffect(() => engine?.setLoop(loop), [engine, loop])
   useEffect(() => {
-    if (data) data.engine.setMetronome(data.analysis.beats, countOf, metronome)
-  }, [data, countOf, metronome])
+    if (data) data.engine.setMetronome(data.analysis.beats, countOf, metronome, metronomeSound)
+  }, [data, countOf, metronome, metronomeSound])
 
   // Poll the playhead once per frame.
   const raf = useRef(0)
@@ -138,6 +138,8 @@ export function PracticeView({ trackId }: { trackId: string }) {
           return s.soloOnly([])
         case 'metronome':
           return s.setMetronome(nextMetronome(s.metronome))
+        case 'metronome-sound':
+          return s.setMetronomeSound(s.metronomeSound === 'voice' ? 'click' : 'voice')
         case 'loop': {
           if (s.loop) return s.setLoop(null)
           const t = engine.time()

@@ -1,4 +1,4 @@
-import type { MetronomeMode } from '../audio/engine'
+import type { MetronomeMode, MetronomeSound } from '../audio/engine'
 import { formatTime } from '../counting'
 import { usePractice } from '../store'
 
@@ -8,6 +8,10 @@ const METRONOME: { mode: MetronomeMode; label: string }[] = [
   { mode: 'one', label: 'On 1' },
   { mode: 'taps', label: '1 + taps' },
   { mode: 'all', label: 'Every beat' },
+]
+const SOUNDS: { sound: MetronomeSound; label: string }[] = [
+  { sound: 'click', label: 'Click' },
+  { sound: 'voice', label: 'Voice' },
 ]
 
 interface Props {
@@ -19,7 +23,7 @@ interface Props {
 }
 
 export function Transport({ playing, onTogglePlay, time, duration, bpm }: Props) {
-  const { tempo, setTempo, metronome, setMetronome } = usePractice()
+  const { tempo, setTempo, metronome, setMetronome, metronomeSound, setMetronomeSound } = usePractice()
   return (
     <section className="panel transport" aria-label="Transport">
       <button className="play" onClick={onTogglePlay} aria-label={playing ? 'Pause' : 'Play'}>
@@ -49,7 +53,14 @@ export function Transport({ playing, onTogglePlay, time, duration, bpm }: Props)
       </div>
 
       <div className="metronome">
-        <span className="label">Click</span>
+        <div className="metronome-head">
+          <span className="label">Metronome</span>
+          <div className="segmented" role="group" aria-label="Metronome sound">
+            {SOUNDS.map((s) => (
+              <button key={s.sound} aria-pressed={metronomeSound === s.sound} onClick={() => setMetronomeSound(s.sound)}>{s.label}</button>
+            ))}
+          </div>
+        </div>
         <div className="pills">
           {METRONOME.map((m) => (
             <button key={m.mode} className="pill" aria-pressed={metronome === m.mode} onClick={() => setMetronome(m.mode)}>{m.label}</button>

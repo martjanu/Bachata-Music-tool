@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { MetronomeMode } from './audio/engine'
+import type { MetronomeMode, MetronomeSound } from './audio/engine'
 
 export interface LaneMix {
   muted: boolean
@@ -12,6 +12,7 @@ interface PracticeState {
   tempo: number // percent of original
   loop: [number, number] | null
   metronome: MetronomeMode
+  metronomeSound: MetronomeSound
   initLanes: (lanes: string[]) => void
   toggleMute: (lane: string) => void
   toggleSolo: (lane: string) => void
@@ -20,6 +21,7 @@ interface PracticeState {
   setTempo: (tempo: number) => void
   setLoop: (loop: [number, number] | null) => void
   setMetronome: (mode: MetronomeMode) => void
+  setMetronomeSound: (sound: MetronomeSound) => void
 }
 
 const patch = (mix: Record<string, LaneMix>, lane: string, change: Partial<LaneMix>) => ({
@@ -31,6 +33,7 @@ export const usePractice = create<PracticeState>()((set) => ({
   tempo: 100,
   loop: null,
   metronome: 'off',
+  metronomeSound: 'click',
   initLanes: (lanes) =>
     set({ mix: Object.fromEntries(lanes.map((l) => [l, { muted: false, soloed: false, volume: 0.8 }])), loop: null }),
   toggleMute: (lane) => set((s) => patch(s.mix, lane, { muted: !s.mix[lane].muted })),
@@ -43,6 +46,7 @@ export const usePractice = create<PracticeState>()((set) => ({
   setTempo: (tempo) => set({ tempo }),
   setLoop: (loop) => set({ loop }),
   setMetronome: (metronome) => set({ metronome }),
+  setMetronomeSound: (metronomeSound) => set({ metronomeSound }),
 }))
 
 /** Whether a lane is heard: any solo wins over mutes. */

@@ -39,6 +39,7 @@ The tests never load ML models. Keep it that way: put logic in pure functions (`
 - **One stretch node for all stems.** Every stem is fed into a single Signalsmith Stretch AudioWorklet node as a channel pair: 2N output channels, then a ChannelSplitter, then a merger and gain per lane. One `schedule()` call moves every stem, so they cannot drift apart. Don't switch to one stretcher per stem.
 - **Mute, solo, volume.** These are only lane `GainNode` values (`isAudible` in `store.ts`; any solo wins over mutes).
 - **Metronome.** The clicks are scheduled after the stretcher by a look-ahead timer that converts song-time beats to output time ((beat − now) / rate).
+- **Spoken count.** With the sound set to voice, the same scheduler plays `web/public/count/<1..8>.wav` instead of a click. The samples start exactly at the word, so they are scheduled like clicks. Regenerate them with `tools/make_count_voice.py` (Windows only, uses a SAPI voice). Don't use `speechSynthesis`: it cannot be scheduled on a beat.
 - **Time while paused.** `inputTime` from the stretch node only advances while it plays, so the engine tracks `pausedAt` itself.
 - **Memory.** All stems are decoded to Float32 in memory (about 500 MB for a 4-minute song with 6 stereo stems). That's acceptable for desktop-only use.
 
@@ -54,4 +55,6 @@ The tests never load ML models. Keep it that way: put logic in pure functions (`
 - `audio-separator` binds its output dir when the model loads, so `separate.py` uses one fixed work dir (`<library>/.separator-work`) and clears it on each run.
 - On Windows, Smart App Control blocks the unsigned `bachata.exe` launcher that uv generates, so start the server with `python -m bachata` (`__main__.py`).
 - `BACHATA_DEVICE=cpu` sets `CUDA_VISIBLE_DEVICES=-1` in `config.py`, because `audio-separator` picks CUDA by itself whenever torch can see a GPU. This must happen before torch is imported.
+- `audio-separator` scales each stem whose peak is above 0.9 down by its own factor, which changes the balance between lanes (percussion was 4 dB too quiet on a loud master). `separate.py` therefore feeds it the source at `INPUT_GAIN` and restores the level with one gain for all lanes. Keep the lanes summing to the source.
+- Library JSON is read and written as UTF-8 explicitly. The Windows default (cp1252) cannot store every title; files written that way by older versions are still read.
 - `GET /api/tracks/{id}/files/...` only serves paths matching `SERVABLE` (`stems/*.opus`, `peaks.json`).
